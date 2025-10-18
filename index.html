@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+
+<html lang="fi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paikkatarkistus</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      padding: 2rem;
+    }
+    #status {
+      margin-top: 1rem;
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+  <h2>Paikkatarkistus</h2>
+  <p>Tämä sivu varmistaa, että olet oikeassa paikassa ennen lomakkeen avaamista.</p>
+  <button onclick="checkLocation()">Tarkista sijainti</button>
+  <div id="status"></div>
+
+  <script>
+    const targetLat = 65.025121;   // Esim. Helsingin keskusta
+    const targetLon = 25.522000;
+    const allowedRadius = 100;   // sallittu etäisyys metreinä
+    const googleFormUrl = "https://forms.gle/fn7mzNGmghSt9P4e7"; // korvaa oma lomake
+
+    function toRad(x) { return x * Math.PI / 180; }
+
+    function distance(lat1, lon1, lat2, lon2) {
+      const R = 6371e3; // maan säde metreinä
+      const φ1 = toRad(lat1), φ2 = toRad(lat2);
+      const Δφ = toRad(lat2 - lat1);
+      const Δλ = toRad(lon2 - lon1);
+      const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                Math.cos(φ1) * Math.cos(φ2) *
+                Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function checkLocation() {
+      const status = document.getElementById("status");
+      if (!navigator.geolocation) {
+        status.textContent = "Selaimesi ei tue sijainnin käyttöä.";
+        return;
+      }
+
+      status.textContent = "Haetaan sijaintiasi...";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const d = distance(lat, lon, targetLat, targetLon);
+          if (d <= allowedRadius) {
+            status.textContent = "Olet oikeassa paikassa! Avataan lomake...";
+            setTimeout(() => window.location.href = googleFormUrl, 1500);
+          } else {
+            status.textContent = `Et ole oikeassa paikassa (${Math.round(d)} m etäisyys).`;
+          }
+        },
+        (err) => {
+          status.textContent = "Sijaintia ei saatu: " + err.message;
+        }
+      );
+    }
+  </script>
+
+</body>
+</html>
